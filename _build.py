@@ -31,7 +31,7 @@ PHONE_E164 = "+19419202086"
 DEFAULT_IMAGE = f"{SITE}/assets/hero-ending.jpg"
 # The studio's own public profiles, written into the schema as sameAs (Google Business Profile, LinkedIn,
 # Facebook ...). Only live profile URLs the owner has confirmed; while the list is empty no sameAs is written.
-SAME_AS = []
+SAME_AS = ["https://www.facebook.com/profile.php?id=61589444527805"]
 SKIP_POSTS = {"_template.html", "index.html"}
 
 # The three hub pages (web-design-sarasota, seo-sarasota, framer-web-design)
