@@ -38,6 +38,10 @@ SKIP_POSTS = {"_template.html", "index.html"}
 # real service page. /framer-web-design/ stays a redirect stub and out of HUBS.
 # A slug in HUBS gets: its seo block and Service schema, the phone chip, the
 # footer chips, a sitemap entry, and the in-body sentence on the posts routed to it.
+# HUBS is the on/off switch: a slug taken out loses its links, chips and sitemap
+# entry everywhere. Changing it also means changing the footer chips in the
+# studio's own home and AI page sources (sharp-frame-studios/index.html,
+# ai-agents/index.html): its release build checks the two agree.
 HUBS = {
     "web-design-sarasota": "Web Design in Sarasota",
     "web-design-lakewood-ranch": "Web Design in Lakewood Ranch",
@@ -78,6 +82,10 @@ WEBSITE_CATEGORIES = {
     "Florida Business",
 }
 SEO_CATEGORIES = {"Local SEO", "SEO", "Getting Found"}
+# Off-target posts that keep no in-body service sentence (SEO Sprint 2,
+# section 7: no new pitches on them); they keep the default footer chip.
+NO_HUB_SLUGS = {"google-business-profile-photos-sizes-and-what-to-upload"}
+
 # The footer chip a page carries when it feeds no hub (social posts, the blog
 # index, the template): the Sarasota page, as before Sprint 2.
 DEFAULT_HUB = "web-design-sarasota"
@@ -113,9 +121,9 @@ HUB_SENTENCES = {
     ],
     "seo-sarasota": [
         'If you want this handled rather than explained, our <a href="../seo-sarasota/">SEO in Sarasota</a> page sets out what we do, in what order, and what to expect.',
-        'For how we approach this as ongoing work, see the <a href="../seo-sarasota/">Sarasota SEO</a> page, including honest timelines.',
+        'For how we approach this as ongoing work, see the <a href="../seo-sarasota/">SEO in Sarasota</a> page, including honest timelines.',
         'If you would rather have someone run this, the <a href="../seo-sarasota/">SEO in Sarasota</a> page covers the work and what it realistically achieves.',
-        'Our <a href="../seo-sarasota/">Sarasota SEO</a> page explains how local search work is structured and how long results actually take.',
+        'Our <a href="../seo-sarasota/">SEO in Sarasota</a> page explains how local search work is structured and how long results actually take.',
     ],
     "framer-web-design": [
         'If you are curious what the site would be built in, our <a href="../framer-web-design/">Framer web design</a> page explains the platform and where it fits.',
@@ -136,11 +144,14 @@ HUB_SENTENCES = {
 
 
 def hub_for(e):
-    """The hub page a post feeds, or None: a city in the slug first, then the category."""
+    """The hub page a post feeds, or None: a city in the slug first, then the category.
+    Only a slug in HUBS is ever returned."""
+    if e["slug"] in NO_HUB_SLUGS:
+        return None
     for part, hub in CITY_HUB_BY_SLUG_PART.items():
         if part in e["slug"]:
             if e["category"] in WEBSITE_CATEGORIES:
-                return hub
+                return hub if hub in HUBS else None
             if e["category"] in SEO_CATEGORIES:
                 return "seo-sarasota" if "seo-sarasota" in HUBS else None
             break
@@ -446,7 +457,12 @@ def add_footer_hub_links(path, prefix, only=None):
     if not os.path.exists(path):
         return False
     doc = open(path, encoding="utf-8").read()
-    slugs = [only] if only in HUBS else list(HUBS)
+    if only is None:
+        slugs = list(HUBS)
+    elif only in HUBS:
+        slugs = [only]
+    else:
+        slugs = [DEFAULT_HUB] if DEFAULT_HUB in HUBS else []
     chips = "".join(
         f'<a class="chip" href="{prefix}{slug}/">{HUBS[slug].lower()} ↗</a>'
         for slug in slugs
@@ -574,6 +590,7 @@ def main():
         path = os.path.join(ROOT, slug, "index.html")
         if not os.path.exists(path):
             print(f"  ! missing hub page: {slug}")
+            problems.append(f"missing hub page {slug}/index.html (it is linked and in the sitemap)")
             continue
         doc = open(path, encoding="utf-8").read()
         _, desc = page_meta(doc)
