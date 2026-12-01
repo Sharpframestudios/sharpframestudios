@@ -319,8 +319,6 @@ def head_block(url, title, description, kind, extra_schema=None, published=None,
     og_type = "article" if kind == "post" else "website"
     tags = [
         f'\n<link rel="canonical" href="{esc(url)}">',
-        # the touch icon lives at the root too, where iPhones and crawlers ask for it (Sprint 2)
-        '\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">',
         f'\n<meta property="og:type" content="{og_type}">',
         f'\n<meta property="og:url" content="{esc(url)}">',
         f'\n<meta property="og:title" content="{esc(title)}">',
