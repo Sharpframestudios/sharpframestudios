@@ -33,10 +33,62 @@ SKIP_POSTS = {"_template.html", "index.html"}
 
 # The three hub pages (web-design-sarasota, seo-sarasota, framer-web-design)
 # were removed on Sept 27, 2026. On Oct 19, 2026 Adrian approved ONE new local
-# service page, /web-design-sarasota/ (web design + social media). Keep the
-# other two out; with HUBS empty: no hub links in posts, no hub chips in footers, no hub URLs in the
-# sitemap, and the strippers clean old markers out.
-HUBS = {"web-design-sarasota": "Web Design in Sarasota"}
+# service page, /web-design-sarasota/. SEO Sprint 2 (Dec 1, 2026, Adrian's
+# request) adds three city web-design pages and rebuilds /seo-sarasota/ as a
+# real service page. /framer-web-design/ stays a redirect stub and out of HUBS.
+# A slug in HUBS gets: its seo block and Service schema, the phone chip, the
+# footer chips, a sitemap entry, and the in-body sentence on the posts routed to it.
+# HUBS is the on/off switch: a slug taken out loses its links, chips and sitemap
+# entry everywhere. Changing it also means changing the footer chips in the
+# studio's own home and AI page sources (sharp-frame-studios/index.html,
+# ai-agents/index.html): its release build checks the two agree.
+HUBS = {
+    "web-design-sarasota": "Web Design in Sarasota",
+    "web-design-lakewood-ranch": "Web Design in Lakewood Ranch",
+    "web-design-bradenton": "Web Design in Bradenton",
+    "web-design-north-port": "Web Design in North Port",
+    "seo-sarasota": "SEO in Sarasota",
+}
+
+# The Service schema of each hub: its name and the area it serves. The
+# provider's address stays city-only (Sarasota, FL); never a street address.
+HUB_SERVICE = {
+    "web-design-sarasota": ("Web Design in Sarasota",
+        {"@type": "AdministrativeArea", "name": "Sarasota and Manatee County, Florida"}),
+    "web-design-lakewood-ranch": ("Web Design in Lakewood Ranch", [
+        {"@type": "Place", "name": "Lakewood Ranch, Florida"},
+        {"@type": "AdministrativeArea", "name": "Sarasota County, Florida"},
+        {"@type": "AdministrativeArea", "name": "Manatee County, Florida"}]),
+    "web-design-bradenton": ("Web Design in Bradenton", [
+        {"@type": "City", "name": "Bradenton, Florida"},
+        {"@type": "AdministrativeArea", "name": "Manatee County, Florida"}]),
+    "web-design-north-port": ("Web Design in North Port", [
+        {"@type": "City", "name": "North Port, Florida"},
+        {"@type": "AdministrativeArea", "name": "Sarasota County, Florida"}]),
+    "seo-sarasota": ("Local SEO in Sarasota",
+        {"@type": "AdministrativeArea", "name": "Sarasota and Manatee County, Florida"}),
+}
+
+# A post about one of these places feeds that place's page instead of the
+# Sarasota one (website categories), or the SEO page (search categories).
+CITY_HUB_BY_SLUG_PART = {
+    "lakewood-ranch": "web-design-lakewood-ranch",
+    "bradenton": "web-design-bradenton",
+    "north-port": "web-design-north-port",
+}
+WEBSITE_CATEGORIES = {
+    "Website Design", "Website Redesign", "Pricing", "Industry Websites",
+    "Website Content", "Website Basics", "Website Strategy", "Brand & Visuals",
+    "Florida Business",
+}
+SEO_CATEGORIES = {"Local SEO", "SEO", "Getting Found"}
+# Off-target posts that keep no in-body service sentence (SEO Sprint 2,
+# section 7: no new pitches on them); they keep the default footer chip.
+NO_HUB_SLUGS = {"google-business-profile-photos-sizes-and-what-to-upload"}
+
+# The footer chip a page carries when it feeds no hub (social posts, the blog
+# index, the template): the Sarasota page, as before Sprint 2.
+DEFAULT_HUB = "web-design-sarasota"
 
 # Which hub a post feeds, decided by its category.
 HUB_FOR_CATEGORY = {
@@ -69,14 +121,42 @@ HUB_SENTENCES = {
     ],
     "seo-sarasota": [
         'If you want this handled rather than explained, our <a href="../seo-sarasota/">SEO in Sarasota</a> page sets out what we do, in what order, and what to expect.',
-        'For how we approach this as ongoing work, see the <a href="../seo-sarasota/">Sarasota SEO</a> page, including honest timelines.',
+        'For how we approach this as ongoing work, see the <a href="../seo-sarasota/">SEO in Sarasota</a> page, including honest timelines.',
         'If you would rather have someone run this, the <a href="../seo-sarasota/">SEO in Sarasota</a> page covers the work and what it realistically achieves.',
-        'Our <a href="../seo-sarasota/">Sarasota SEO</a> page explains how local search work is structured and how long results actually take.',
+        'Our <a href="../seo-sarasota/">SEO in Sarasota</a> page explains how local search work is structured and how long results actually take.',
     ],
     "framer-web-design": [
         'If you are curious what the site would be built in, our <a href="../framer-web-design/">Framer web design</a> page explains the platform and where it fits.',
     ],
+    "web-design-lakewood-ranch": [
+        'If you are hiring for a site of your own, our <a href="../web-design-lakewood-ranch/">web design in Lakewood Ranch</a> page explains how a project is scoped, priced and built.',
+        'When you are ready to plan your own site, the <a href="../web-design-lakewood-ranch/">Lakewood Ranch web design</a> page covers the process, the work and how pricing is set.',
+    ],
+    "web-design-bradenton": [
+        'When you are ready to talk about a site for a Bradenton business, the <a href="../web-design-bradenton/">web design in Bradenton</a> page covers the process, the work, and how pricing is set.',
+        'If the next step is a website of your own, our <a href="../web-design-bradenton/">Bradenton web design</a> page explains how a project is scoped and built.',
+    ],
+    "web-design-north-port": [
+        'For a site built around a North Port service area, see our <a href="../web-design-north-port/">web design in North Port</a> page.',
+        'If you are planning a site of your own, the <a href="../web-design-north-port/">North Port web design</a> page explains how a project is scoped, priced and built.',
+    ],
 }
+
+
+def hub_for(e):
+    """The hub page a post feeds, or None: a city in the slug first, then the category.
+    Only a slug in HUBS is ever returned."""
+    if e["slug"] in NO_HUB_SLUGS:
+        return None
+    for part, hub in CITY_HUB_BY_SLUG_PART.items():
+        if part in e["slug"]:
+            if e["category"] in WEBSITE_CATEGORIES:
+                return hub if hub in HUBS else None
+            if e["category"] in SEO_CATEGORIES:
+                return "seo-sarasota" if "seo-sarasota" in HUBS else None
+            break
+    hub = HUB_FOR_CATEGORY.get(e["category"])
+    return hub if hub in HUBS else None
 
 
 def text_of(fragment):
@@ -216,9 +296,7 @@ def add_hub_links(posts):
         path = os.path.join(BLOG, e["slug"] + ".html")
         doc = open(path, encoding="utf-8").read()
         stripped = re.sub(r"<!-- hub:start -->.*?<!-- hub:end -->", "", doc, flags=re.S)
-        hub = HUB_FOR_CATEGORY.get(e["category"]) if HUBS else None
-        if hub not in HUBS:
-            hub = None
+        hub = hub_for(e)
         if not hub:
             new = stripped
         else:
@@ -343,7 +421,7 @@ def business_schema():
     }
 
 
-def service_schema(name, description, url, service_type):
+def service_schema(name, description, url, service_type, area=None):
     return {
         "@context": "https://schema.org",
         "@type": "Service",
@@ -364,21 +442,28 @@ def service_schema(name, description, url, service_type):
                 "addressCountry": "US",
             },
         },
-        "areaServed": {"@type": "AdministrativeArea", "name": "Sarasota and Manatee County, Florida"},
+        "areaServed": area or {"@type": "AdministrativeArea", "name": "Sarasota and Manatee County, Florida"},
     }
 
 
-def add_footer_hub_links(path, prefix):
-    """Put the three service pages in the footer of every page.
+def add_footer_hub_links(path, prefix, only=None):
+    """Put the service pages in a page's footer chips.
 
-    Without this the hubs are reachable only from the articles that happen to
-    link them, which leaves the Framer page orphaned and gives the other two
-    far less internal support than they should have.
+    The home page and the hub pages carry every hub; a post carries only the
+    hub it feeds (`only`), so 100+ posts do not each list five service pages.
     """
+    if not os.path.exists(path):
+        return False
     doc = open(path, encoding="utf-8").read()
+    if only is None:
+        slugs = list(HUBS)
+    elif only in HUBS:
+        slugs = [only]
+    else:
+        slugs = [DEFAULT_HUB] if DEFAULT_HUB in HUBS else []
     chips = "".join(
-        f'<a class="chip" href="{prefix}{slug}/">{label.lower()} ↗</a>'
-        for slug, label in HUBS.items()
+        f'<a class="chip" href="{prefix}{slug}/">{HUBS[slug].lower()} ↗</a>'
+        for slug in slugs
     )
     new = re.sub(r"<!-- hubnav:start -->.*?<!-- hubnav:end -->", "", doc, flags=re.S)
     if chips:
@@ -446,6 +531,10 @@ def write_sitemap(posts):
     urls = [(SITE + "/", today, "1.0")]
     for slug in HUBS:
         urls.append((f"{SITE}/{slug}/", today, "0.9"))
+    # the AI receptionist service page (built by the studio's own release,
+    # not by this script; listed here so search engines find it)
+    if os.path.exists(os.path.join(ROOT, "ai-agents", "index.html")):
+        urls.append((f"{SITE}/ai-agents/", today, "0.9"))
     urls.append((f"{SITE}/blog/", today, "0.7"))
     for e in posts:
         urls.append((f"{SITE}/blog/{e['slug']}.html",
@@ -499,11 +588,13 @@ def main():
         path = os.path.join(ROOT, slug, "index.html")
         if not os.path.exists(path):
             print(f"  ! missing hub page: {slug}")
+            problems.append(f"missing hub page {slug}/index.html (it is linked and in the sitemap)")
             continue
         doc = open(path, encoding="utf-8").read()
         _, desc = page_meta(doc)
+        sname, area = HUB_SERVICE.get(slug, (name, None))
         inject(path, f"{SITE}/{slug}/", "page",
-               extra_schema=service_schema(name, desc, f"{SITE}/{slug}/", name))
+               extra_schema=service_schema(sname, desc, f"{SITE}/{slug}/", sname, area))
     print(f"hub pages        : {len(HUBS)} done")
 
     phones = 0
@@ -520,10 +611,12 @@ def main():
 
     nav = 0
     for e in posts:
-        nav += add_footer_hub_links(os.path.join(BLOG, e["slug"] + ".html"), "../")
-    nav += add_footer_hub_links(os.path.join(BLOG, "index.html"), "../")
-    nav += add_footer_hub_links(os.path.join(BLOG, "_template.html"), "../")
+        nav += add_footer_hub_links(os.path.join(BLOG, e["slug"] + ".html"), "../",
+                                    only=hub_for(e) or DEFAULT_HUB)
+    nav += add_footer_hub_links(os.path.join(BLOG, "index.html"), "../", only=DEFAULT_HUB)
+    nav += add_footer_hub_links(os.path.join(BLOG, "_template.html"), "../", only=DEFAULT_HUB)
     nav += add_footer_hub_links(os.path.join(ROOT, "index.html"), "")
+    nav += add_footer_hub_links(os.path.join(ROOT, "ai-agents", "index.html"), "../", only=DEFAULT_HUB)
     for slug in HUBS:
         p = os.path.join(ROOT, slug, "index.html")
         if os.path.exists(p):
