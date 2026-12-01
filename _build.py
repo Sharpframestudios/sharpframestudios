@@ -29,6 +29,9 @@ EMAIL = "info@sharpframestudios.com"
 PHONE_DISPLAY = "(941) 920-2086"
 PHONE_E164 = "+19419202086"
 DEFAULT_IMAGE = f"{SITE}/assets/hero-ending.jpg"
+# The studio's own public profiles, written into the schema as sameAs (Google Business Profile, LinkedIn,
+# Facebook ...). Only live profile URLs the owner has confirmed; while the list is empty no sameAs is written.
+SAME_AS = []
 SKIP_POSTS = {"_template.html", "index.html"}
 
 # The three hub pages (web-design-sarasota, seo-sarasota, framer-web-design)
@@ -337,6 +340,8 @@ def head_block(url, title, description, kind, extra_schema=None, published=None,
         "url": SITE + "/",
         "logo": {"@type": "ImageObject", "url": f"{SITE}/assets/mark.webp"},
     }
+    if SAME_AS:
+        publisher["sameAs"] = list(SAME_AS)
 
     if kind == "post":
         schema = {
@@ -378,7 +383,7 @@ def head_block(url, title, description, kind, extra_schema=None, published=None,
 
 
 def business_schema():
-    return {
+    schema = {
         "@context": "https://schema.org",
         "@type": "ProfessionalService",
         "name": BRAND,
@@ -419,10 +424,13 @@ def business_schema():
              "description": "Up to ten pages with premium motion and CMS collections."},
         ],
     }
+    if SAME_AS:
+        schema["sameAs"] = list(SAME_AS)
+    return schema
 
 
 def service_schema(name, description, url, service_type, area=None):
-    return {
+    schema = {
         "@context": "https://schema.org",
         "@type": "Service",
         "name": name,
@@ -444,6 +452,9 @@ def service_schema(name, description, url, service_type, area=None):
         },
         "areaServed": area or {"@type": "AdministrativeArea", "name": "Sarasota and Manatee County, Florida"},
     }
+    if SAME_AS:
+        schema["provider"]["sameAs"] = list(SAME_AS)
+    return schema
 
 
 def add_footer_hub_links(path, prefix, only=None):
