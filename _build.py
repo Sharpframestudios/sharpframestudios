@@ -546,6 +546,10 @@ def write_sitemap(posts):
     # not by this script; listed here so search engines find it)
     if os.path.exists(os.path.join(ROOT, "ai-agents", "index.html")):
         urls.append((f"{SITE}/ai-agents/", today, "0.9"))
+    for case in ["one-coast-construction", "osteria-500", "platinum-stay-collections",
+                 "private-luxury-tours-in-italy", "rj-concessions"]:
+        if os.path.exists(os.path.join(ROOT, "work", case, "index.html")):
+            urls.append((f"{SITE}/work/{case}/", today, "0.7"))
     urls.append((f"{SITE}/blog/", today, "0.7"))
     for e in posts:
         urls.append((f"{SITE}/blog/{e['slug']}.html",
